@@ -1,146 +1,769 @@
-'use strict';
-const $=id=>document.getElementById(id);
-// Session storage can be unavailable (private modes, sandboxed hosts): never let it break the app.
-const store={get(k){try{return sessionStorage.getItem(k)}catch{return null}},set(k,v){try{sessionStorage.setItem(k,v)}catch{}},del(k){try{sessionStorage.removeItem(k)}catch{}}};
-// When hosted as a Claude artifact, file downloads go through the platform's downloads capability.
-let hostDownloads=null;try{window.claude?.use?.('downloads').then(d=>{hostDownloads=d}).catch(()=>{})}catch{}
-const allowedViews=new Set(['home','spectra','about','login','signup','reset-password','upload']);
-// Only the workspace needs a session; reading the Guide or About never does.
-const protectedViews=new Set(['upload']);
-// Older links keep working after pages were merged.
-const viewAliases={dashboard:'spectra',qualification:'spectra',history:'about'};
-let authenticated=store.get('spectraqual_demo_login')==='yes';
-let intendedDestination='upload',demoAccount=null,toastTimeout;
-function toast(message){const t=$('toast');t.textContent=message;t.classList.add('show');clearTimeout(toastTimeout);toastTimeout=setTimeout(()=>t.classList.remove('show'),3500)}
-function initialsOf(name){const parts=String(name).trim().split(/\s+/).filter(Boolean);return ((parts[0]?.[0]||'U')+(parts.length>1?parts[parts.length-1][0]:'')).toUpperCase()}
-function avatarTone(name){let h=0;for(const c of String(name))h=(h*31+c.charCodeAt(0))>>>0;return h%4}
-function closeAccountMenu(){const b=document.querySelector('.account-button'),m=$('accountMenu');if(b&&m){b.setAttribute('aria-expanded','false');m.hidden=true}}
-function updateAuthUI(){const box=$('navActions');box.replaceChildren();if(authenticated){
- const name=store.get('spectraqual_demo_name')||'Researcher',first=name.trim().split(/\s+/)[0];
- const wrap=document.createElement('div');wrap.className='account';
- const btn=document.createElement('button');btn.type='button';btn.className='account-button';btn.setAttribute('aria-haspopup','menu');btn.setAttribute('aria-expanded','false');btn.setAttribute('aria-controls','accountMenu');btn.setAttribute('aria-label',`Account menu for ${name}`);
- const av=document.createElement('span');av.className=`account-avatar tone-${avatarTone(name)}`;av.setAttribute('aria-hidden','true');av.textContent=initialsOf(name);
- const nm=document.createElement('span');nm.className='account-name';nm.textContent=first;
- const chev=document.createElement('span');chev.className='account-chevron';chev.setAttribute('aria-hidden','true');chev.textContent='⌄';
- btn.append(av,nm,chev);
- const menu=document.createElement('div');menu.className='account-menu';menu.id='accountMenu';menu.setAttribute('role','menu');menu.hidden=true;
- const head=document.createElement('div');head.className='account-menu-head';const big=document.createElement('span');big.className=`account-avatar large tone-${avatarTone(name)}`;big.setAttribute('aria-hidden','true');big.textContent=initialsOf(name);
- const who=document.createElement('div');const strong=document.createElement('strong');strong.textContent=name;const small=document.createElement('span');small.textContent='Signed in';who.append(strong,small);head.append(big,who);
- const ws=document.createElement('a');ws.href='#upload';ws.setAttribute('role','menuitem');ws.textContent='Open Workspace';
- const gd=document.createElement('a');gd.href='#spectra';gd.setAttribute('role','menuitem');gd.textContent='Guide';
- const out=document.createElement('button');out.type='button';out.className='account-signout';out.setAttribute('role','menuitem');out.textContent='Sign Out';
- out.onclick=()=>{authenticated=false;store.del('spectraqual_demo_login');store.del('spectraqual_demo_name');updateAuthUI();location.hash='home';toast('Signed out')};
- menu.append(head,ws,gd,out);
- btn.onclick=e=>{e.stopPropagation();const open=menu.hidden;menu.hidden=!open;btn.setAttribute('aria-expanded',String(open));if(open)ws.focus()};
- menu.addEventListener('click',e=>{if(e.target.closest('a'))closeAccountMenu()});
- wrap.append(btn,menu);box.append(wrap)
- }else{for(const [name,hash,cls] of [['Sign In','#login','login-link'],['Sign Up','#signup','signup-link']]){const a=document.createElement('a');a.href=hash;a.className=cls;a.textContent=name;box.append(a)}}}
-document.addEventListener('click',e=>{if(!e.target.closest('.account'))closeAccountMenu()});
-document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('accountMenu')&&!$('accountMenu').hidden){closeAccountMenu();document.querySelector('.account-button')?.focus()}});
-function nav(){let id=location.hash.slice(1)||'home';if(viewAliases[id]){id=viewAliases[id];history.replaceState(null,'','#'+id)}if(!allowedViews.has(id))id='home';if(protectedViews.has(id)&&!authenticated){intendedDestination=id;history.replaceState(null,'','#login');id='login';toast('Please sign in to open the Workspace')};document.querySelectorAll('.page').forEach(p=>p.hidden=p.id!==id);document.querySelectorAll('[data-nav]').forEach(a=>{a.classList.toggle('active',a.dataset.nav===id);if(a.dataset.nav===id)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});$('nav').classList.remove('open');$('navToggle').setAttribute('aria-expanded','false');if(id!=='upload')closeAssistant(false);window.scrollTo({top:0,behavior:'instant'});syncMacNav()}
-window.addEventListener('hashchange',nav);
-$('navToggle').addEventListener('click',()=>{const open=$('nav').classList.toggle('open');$('navToggle').setAttribute('aria-expanded',String(open))});
-// In-page jump buttons (Guide/About) scroll without changing the hash-based page route.
-document.addEventListener('click',e=>{const b=e.target.closest('[data-scroll]');if(!b)return;const t=$(b.dataset.scroll);if(!t)return;t.scrollIntoView({behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});t.setAttribute('tabindex','-1');t.focus({preventScroll:true})});
-function authError(id,message){$(id).textContent=message;$(id).hidden=!message}
-$('loginForm').addEventListener('submit',e=>{e.preventDefault();authError('loginError','');const email=$('loginEmail').value.trim().toLowerCase(),password=$('loginPassword').value;const known=email==='demo@spectraqual.test'&&password==='Demo123!';const local=demoAccount&&email===demoAccount.email&&password===demoAccount.password;if(!known&&!local){authError('loginError','Incorrect email or password. Use the demo credentials shown above.');return}authenticated=true;store.set('spectraqual_demo_login','yes');store.set('spectraqual_demo_name',known?'Demo Researcher':demoAccount.name);$('loginPassword').value='';updateAuthUI();location.hash=intendedDestination;toast('Signed in')});
-$('signupForm').addEventListener('submit',e=>{e.preventDefault();authError('signupError','');const name=$('signupName').value.trim(),email=$('signupEmail').value.trim().toLowerCase(),password=$('signupPassword').value;if(name.length<2){authError('signupError','Enter your full name.');return}if(password.length<8){authError('signupError','Password needs at least 8 characters.');return}if(password!==$('signupConfirm').value){authError('signupError','Passwords do not match.');return}if(email==='demo@spectraqual.test'){authError('signupError','That demo email address is reserved.');return}demoAccount={name,email,password};authenticated=true;store.set('spectraqual_demo_login','yes');store.set('spectraqual_demo_name',name);$('signupPassword').value='';$('signupConfirm').value='';updateAuthUI();location.hash=intendedDestination;toast('Account created')});
-for(const anchor of document.querySelectorAll('a[href="#research-background"],a[href="#landing-features"]'))anchor.addEventListener('click',event=>{if(!$('home').hidden){event.preventDefault();document.querySelector(anchor.getAttribute('href'))?.scrollIntoView({behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'})}});
-function syncMacNav(){document.body.classList.toggle('home-scrolled',window.scrollY>56)}window.addEventListener('scroll',syncMacNav,{passive:true});
-
-// RGB workspace: all image content and calculations stay within this browser tab.
-const canvas=$('imageCanvas'),ctx=canvas.getContext('2d',{willReadFrequently:true});
-let imageData=null,originalImageData=null,sourceName='',selection=null,dragOrigin=null,isDragging=false,analysis=null;
-let activeFilter='none',sharpenEnabled=false;
-const clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
-function statusText(id,text,error=false){$(id).textContent=text;$(id).classList.toggle('is-error',error)}
-function draw(){ctx.clearRect(0,0,canvas.width,canvas.height);if(!imageData)return;ctx.putImageData(imageData,0,0);if(selection){const {x,y,w,h}=selection;ctx.save();ctx.fillStyle='rgba(43,92,220,.14)';ctx.fillRect(x,y,w,h);ctx.strokeStyle='#f9fdff';ctx.lineWidth=3;ctx.strokeRect(x+1.5,y+1.5,w-3,h-3);ctx.strokeStyle='#3157dc';ctx.lineWidth=2;ctx.strokeRect(x+4,y+4,w-8,h-8);ctx.restore()}}
-function setSelection(rect){if(!imageData)return;const x=clamp(Math.floor(rect.x),0,canvas.width-1),y=clamp(Math.floor(rect.y),0,canvas.height-1),w=clamp(Math.ceil(rect.w),1,canvas.width-x),h=clamp(Math.ceil(rect.h),1,canvas.height-y);selection={x,y,w,h};draw();analyse();statusText('regionStatus',`Region selected: x ${x}, y ${y}, ${w} × ${h} px (${(w*h).toLocaleString()} pixels).`)}
-function displayImage(img,name,demo=false){const max=1200,scale=Math.min(1,max/Math.max(img.width,img.height));canvas.width=Math.max(1,Math.round(img.width*scale));canvas.height=Math.max(1,Math.round(img.height*scale));ctx.drawImage(img,0,0,canvas.width,canvas.height);imageData=ctx.getImageData(0,0,canvas.width,canvas.height);originalImageData=ctx.getImageData(0,0,canvas.width,canvas.height);imageData=originalImageData;sourceName=name;selection=null;analysis=null;activeFilter='none';sharpenEnabled=false;$('imageFilter').value='none';$('sharpenToggle').checked=false;$('canvasPlaceholder').hidden=true;$('imageDimensions').textContent=`${canvas.width} × ${canvas.height} px`;for(const id of ['fullRegion','sampleLeaf','sampleBackground','imageFilter','sharpenToggle','resetProcessing'])$(id).disabled=false;statusText('processingStatus','Original image displayed · no filters or sharpening.');$('processingState').textContent='Original image';statusText('imageStatus',`${name} ready · ${canvas.width} × ${canvas.height} pixels · processed locally.`);setSelection({x:0,y:0,w:canvas.width,h:canvas.height});toast('Image ready. Drag to select a region or use a region button.')}
-// Built-in RGB test chart: pure primary/secondary colours, neutrals, a hue spectrum and a gray ramp.
-// Layout keeps the quick-select presets on clean patches: centre 30% falls inside pure green, top-left 25% inside pure red.
-function makeDemo(){const W=720,H=450,c=document.createElement('canvas');c.width=W;c.height=H;const d=c.getContext('2d');
- const cols=[0,240,480,720],rows=[0,140,310,390];
- const patches=[
-  ['Red',[255,0,0]],['Yellow',[255,255,0]],['Blue',[0,0,255]],
-  ['Magenta',[255,0,255]],['Green',[0,255,0]],['Cyan',[0,255,255]],
-  ['Black',[0,0,0]],['Mid gray',[128,128,128]],['White',[255,255,255]]];
- patches.forEach(([name,[r,g,b]],i)=>{const x=cols[i%3],y=rows[Math.floor(i/3)],w=cols[i%3+1]-x,h=rows[Math.floor(i/3)+1]-y;
-  d.fillStyle=`rgb(${r},${g},${b})`;d.fillRect(x,y,w,h);
-  const light=.2126*r+.7152*g+.0722*b>140;d.fillStyle=light?'rgba(0,0,0,.72)':'rgba(255,255,255,.88)';d.font='600 11px system-ui,-apple-system,Segoe UI,sans-serif';
-  d.fillText(`${name}  ${r}, ${g}, ${b}`,x+10,y+h-8)});
- const hue=d.createLinearGradient(0,0,W,0);['#ff0000','#ffff00','#00ff00','#00ffff','#0000ff','#ff00ff','#ff0000'].forEach((col,i,arr)=>hue.addColorStop(i/(arr.length-1),col));
- d.fillStyle=hue;d.fillRect(0,390,W,30);
- const gray=d.createLinearGradient(0,0,W,0);gray.addColorStop(0,'#000');gray.addColorStop(1,'#fff');d.fillStyle=gray;d.fillRect(0,420,W,30);
- d.font='600 10px system-ui,-apple-system,Segoe UI,sans-serif';d.fillStyle='rgba(0,0,0,.75)';d.fillText('Hue spectrum',8,409);d.fillStyle='rgba(255,255,255,.9)';d.fillText('Gray ramp 0 → 255',8,439);
- displayImage(c,'Built-in RGB colour test chart (synthetic)',true)}
-$('loadDemo').addEventListener('click',makeDemo);
-$('imageFile').addEventListener('change',async e=>{const f=e.target.files?.[0];if(!f){statusText('imageStatus','No image selected.');return}if(f.size>8*1024*1024||!['image/png','image/jpeg','image/webp'].includes(f.type)){statusText('imageStatus','Unsupported image. Choose PNG, JPEG or WebP up to 8 MB.',true);return}statusText('imageStatus',`Loading ${f.name}…`);try{const bitmap=await createImageBitmap(f);displayImage(bitmap,f.name,false);bitmap.close?.()}catch{statusText('imageStatus','Could not decode the image. Try a valid PNG, JPEG or WebP.',true)}});
-$('fullRegion').onclick=()=>{if(imageData)setSelection({x:0,y:0,w:canvas.width,h:canvas.height})};
-$('sampleLeaf').onclick=()=>{if(imageData)setSelection({x:canvas.width*.35,y:canvas.height*.35,w:canvas.width*.30,h:canvas.height*.30})};
-$('sampleBackground').onclick=()=>{if(imageData)setSelection({x:0,y:0,w:canvas.width*.25,h:canvas.height*.25})};
-function pointerPosition(e){const r=canvas.getBoundingClientRect();return {x:clamp(Math.floor((e.clientX-r.left)*canvas.width/r.width),0,canvas.width-1),y:clamp(Math.floor((e.clientY-r.top)*canvas.height/r.height),0,canvas.height-1)}}
-canvas.addEventListener('pointerdown',e=>{if(!imageData)return;dragOrigin=pointerPosition(e);isDragging=true;canvas.setPointerCapture(e.pointerId)});
-canvas.addEventListener('pointermove',e=>{if(!isDragging||!dragOrigin)return;const p=pointerPosition(e),x=Math.min(p.x,dragOrigin.x),y=Math.min(p.y,dragOrigin.y),w=Math.abs(p.x-dragOrigin.x)+1,h=Math.abs(p.y-dragOrigin.y)+1;selection={x,y,w,h};draw()});
-canvas.addEventListener('pointerup',e=>{if(!isDragging||!dragOrigin)return;isDragging=false;const p=pointerPosition(e),x=Math.min(p.x,dragOrigin.x),y=Math.min(p.y,dragOrigin.y);setSelection({x,y,w:Math.abs(p.x-dragOrigin.x)+1,h:Math.abs(p.y-dragOrigin.y)+1});dragOrigin=null});
-canvas.addEventListener('pointercancel',()=>{isDragging=false;dragOrigin=null;draw()});
-// Apply image processing to a fresh copy of the original, preventing cumulative effects.
-function processImage(){
- if(!originalImageData)return;
- const original=originalImageData.data;
- const output=new Uint8ClampedArray(original);
- const filter=activeFilter;
- for(let i=0;i<output.length;i+=4){
-  const r=original[i],g=original[i+1],b=original[i+2];
-  if(filter==='grayscale'){
-   const gray=.299*r+.587*g+.114*b;output[i]=gray;output[i+1]=gray;output[i+2]=gray;
-  }else if(filter==='sepia'){
-   output[i]=.393*r+.769*g+.189*b;
-   output[i+1]=.349*r+.686*g+.168*b;
-   output[i+2]=.272*r+.534*g+.131*b;
-  }else if(filter==='contrast'){
-   for(let c=0;c<3;c++)output[i+c]=(original[i+c]-128)*1.55+128;
-  }
- }
- if(sharpenEnabled){
-  const src=output.slice(),w=canvas.width,h=canvas.height;
-  // Unsharp-style 3x3 kernel: centre 5 and four neighbours -1.
-  for(let y=1;y<h-1;y++)for(let x=1;x<w-1;x++){
-   const i=(y*w+x)*4;
-   for(let c=0;c<3;c++)output[i+c]=5*src[i+c]-src[i-4+c]-src[i+4+c]-src[i-w*4+c]-src[i+w*4+c];
-  }
- }
- imageData=new ImageData(output,canvas.width,canvas.height);
- draw();analyse();
- const labels={none:'Original',grayscale:'Grayscale',sepia:'Sepia',contrast:'High contrast'};
- const state=`${labels[filter]}${sharpenEnabled?' + sharpening':''}`;
- $('processingState').textContent=state;
- statusText('processingStatus',`${state} applied · ROI statistics recalculated from displayed pixels. Original file preserved.`);
- toast(`${state}: image and RGB analysis updated`);
+"use strict";
+const $ = (id) => document.getElementById(id),
+  all = (selector) => [...document.querySelectorAll(selector)];
+const positive = samples.filter((s) => s.pos),
+  P = positive.length,
+  N = samples.length - P;
+const nameOf = (s) => s.path.split("/").pop(),
+  label = (s) => (s.pos ? "Cracked" : "Non-cracked");
+let current = positive[0],
+  page = 0,
+  view,
+  matches = [],
+  generated = [],
+  busy = false,
+  stop = false;
+const show = (id, visible) => ($(id).hidden = !visible);
+$("help").onclick = () => document.querySelector("dialog").showModal();
+function route() {
+  view =
+    ["studio", "results", "explorer"].find((v) => location.hash === "#" + v) ||
+    "overview";
+  all("section").forEach(
+    (el) =>
+      (el.hidden =
+        el.id !== view && !(view === "overview" && el.id === "explorer")),
+  );
+  all("nav a").forEach((a) =>
+    a.hash === "#" + view
+      ? a.setAttribute("aria-current", "page")
+      : a.removeAttribute("aria-current"),
+  );
+  show("browse", view === "overview");
+  document.querySelector(".filters").hidden = view !== "explorer";
+  show("pages", view === "explorer");
+  if (view === "studio") preview();
+  else if (view === "results") plan();
+  else gallery();
+  window.scrollTo(0, 0);
 }
-$('imageFilter').addEventListener('change',e=>{activeFilter=e.target.value;processImage()});
-$('sharpenToggle').addEventListener('change',e=>{sharpenEnabled=e.target.checked;processImage()});
-$('resetProcessing').onclick=()=>{if(!originalImageData)return;activeFilter='none';sharpenEnabled=false;$('imageFilter').value='none';$('sharpenToggle').checked=false;processImage()};
-function analyse(){if(!imageData||!selection)return;const {data,width}=imageData,{x,y,w,h}=selection,sums=[0,0,0],squares=[0,0,0],count=w*h;for(let yy=y;yy<y+h;yy++)for(let xx=x;xx<x+w;xx++){const i=(yy*width+xx)*4;for(let c=0;c<3;c++){const v=data[i+c];sums[c]+=v;squares[c]+=v*v}}const means=sums.map(s=>s/count),stdev=squares.map((s,c)=>Math.sqrt(Math.max(0,s/count-means[c]**2))),lum=.2126*means[0]+.7152*means[1]+.0722*means[2];analysis={means,stdev,lum,count,selection:{...selection},name:sourceName,filter:activeFilter,sharpen:sharpenEnabled};$('analysisEmpty').hidden=true;$('analysisResults').hidden=false;$('analysisState').textContent=`Updated · ${count.toLocaleString()} pixels`;
-const names=['Red','Green','Blue'],colors=['#b64250','#28845c','#4563c2'];$('rgbMetrics').innerHTML=[...means.map((v,i)=>`<div class="metric"><div class="value">${v.toFixed(1)}</div><div class="label">${names[i]} mean / 255</div></div>`),`<div class="metric"><div class="value">${lum.toFixed(1)}</div><div class="label">Estimated luminance / 255</div></div>`].join('');$('channelBars').innerHTML=means.map((v,i)=>`<div class="channel-row"><div class="channel-bar-label"><strong>${names[i]}</strong><span>${v.toFixed(1)} / 255 · SD ${stdev[i].toFixed(1)}</span></div><div class="channel-track"><div class="channel-fill" style="width:${(v/255*100).toFixed(2)}%;background:${colors[i]}"></div></div></div>`).join('');const winner=means.indexOf(Math.max(...means));$('analysisExplanation').textContent=`${names[winner]} has the highest mean channel intensity (${means[winner].toFixed(1)}/255) in the selected ${count.toLocaleString()} pixels. These are image colour values, not reflectance versus wavelength. Filter: ${$('imageFilter').selectedOptions[0].textContent}${sharpenEnabled?' + Sharpen':''}. Changes reflect image processing, not a change in the physical scene. Click Export to save the numbers.`}
-$('resetWorkspace').onclick=()=>{imageData=null;originalImageData=null;sourceName='';selection=null;analysis=null;activeFilter='none';sharpenEnabled=false;$('imageFilter').value='none';$('sharpenToggle').checked=false;ctx.clearRect(0,0,canvas.width,canvas.height);$('imageFile').value='';$('canvasPlaceholder').hidden=false;$('analysisEmpty').hidden=false;$('analysisResults').hidden=true;$('analysisState').textContent='Awaiting image';$('imageDimensions').textContent='Awaiting image';$('processingState').textContent='Awaiting image';statusText('processingStatus','No effects applied. Load an image to begin.');for(const id of ['fullRegion','sampleLeaf','sampleBackground','imageFilter','sharpenToggle','resetProcessing'])$(id).disabled=true;statusText('imageStatus','No image loaded. Choose a file or load the sample image.');statusText('regionStatus','No region selected.');toast('Workspace reset')};
-$('downloadAnalysis').onclick=()=>{if(!analysis)return;const a=analysis,cols=['Image','ROI x','ROI y','ROI width','ROI height','Pixels','Red mean (0-255)','Green mean (0-255)','Blue mean (0-255)','Red SD','Green SD','Blue SD','Luminance estimate','Colour filter','Sharpen enabled'];const values=[a.name,a.selection.x,a.selection.y,a.selection.w,a.selection.h,a.count,...a.means.map(v=>v.toFixed(3)),...a.stdev.map(v=>v.toFixed(3)),a.lum.toFixed(3),a.filter,a.sharpen?'Yes':'No'];const csv=[cols,values].map(row=>row.map(v=>'"'+String(v).replaceAll('"','""')+'"').join(',')).join('\r\n');const filename='spectraqual_rgb_analysis.csv';
- if(hostDownloads){hostDownloads.save({filename,data:csv}).then(()=>toast('RGB analysis CSV saved')).catch(err=>{const c=err&&err.code;toast(c==='declined'?'Download cancelled':c==='rate_limited'?'A download prompt is already open':'Download unavailable here, CSV copied to clipboard instead');if(c!=='declined'&&c!=='rate_limited')navigator.clipboard?.writeText(csv).catch(()=>{})});return}
- if(window.claude){navigator.clipboard?.writeText(csv).then(()=>toast('CSV copied to clipboard (downloads unavailable here)')).catch(()=>toast('Export unavailable in this view'));return}
- const url=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'})),link=document.createElement('a');link.href=url;link.download=filename;document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);toast('RGB analysis CSV downloaded')};
+window.onhashchange = route;
+function filtered(id) {
+  return samples.filter((s) => !$(id).value || +s.pos === +$(id).value);
+}
+function histogram() {
+  const data = filtered("histClass"),
+    bins = Array(32).fill(0);
+  data.forEach((s) => bins[s.light >> 3]++);
+  const peak = Math.max(...bins);
+  $("hist").innerHTML =
+    "<span>Images per bin · peak " +
+    peak +
+    '</span><div class="plot">' +
+    bins
+      .map(
+        (n, i) =>
+          '<div title="' +
+          i * 8 +
+          "–" +
+          (i * 8 + 7) +
+          ": " +
+          n +
+          ' images" style="height:' +
+          (100 * n) / peak +
+          '%"></div>',
+      )
+      .join("") +
+    '</div><div class="row"><span>0</span><span>64</span><span>128</span><span>192</span><span>255</span></div><p>Mean brightness: <b>' +
+    (data.reduce((sum, s) => sum + s.light, 0) / data.length).toFixed(1) +
+    "</b> / 255 · " +
+    data.length +
+    " images</p>";
+}
+$("histClass").onchange = histogram;
+function openImage(s) {
+  if (current !== s && $("scope").value === "one") clearBatch();
+  current = s;
+  location.hash = "studio";
+}
+const selected = new Set();
+const picked = () => $("scope").value === "selected";
+function selectionChanged() {
+  $("selectedCount").textContent =
+    selected.size + " selected · up to 25 images";
+  $("useSelection").disabled = !selected.size;
+  $("scope").querySelector('[value="selected"]').disabled = !selected.size;
+  if (picked()) {
+    clearBatch();
+    if (!selected.size) $("scope").value = "balance";
+  }
+  all("#grid input").forEach(
+    (box) => (box.disabled = !box.checked && selected.size >= 25),
+  );
+}
+$("clearSelection").onclick = () => {
+  selected.clear();
+  selectionChanged();
+  gallery();
+};
+$("useSelection").onclick = () => {
+  if (!picked()) clearBatch();
+  $("scope").value = "selected";
+  location.hash = "results";
+};
+function gallery() {
+  show("selection", view === "explorer");
+  const overview = view === "overview",
+    key = $("sort").value;
+  matches = filtered("filter").filter((s) =>
+    nameOf(s).includes($("query").value.trim().toLowerCase()),
+  );
+  if (key)
+    matches.sort((a, b) =>
+      key === "path" ? nameOf(a).localeCompare(nameOf(b)) : b[key] - a[key],
+    );
+  $("galleryTitle").textContent = overview
+    ? "Sample preview"
+    : "Image explorer · " + matches.length;
+  const neg = samples.filter((s) => !s.pos);
+  const data = overview
+    ? [positive[0], neg[0], neg[1], positive[1], neg[2], positive[2]]
+    : matches.slice(page * 18, page * 18 + 18);
+  $("grid").replaceChildren();
+  for (const s of data) {
+    const tile = document.createElement("button");
+    tile.className = "tile";
+    tile.innerHTML =
+      '<img alt="" src="' +
+      s.src +
+      '"><div>' +
+      nameOf(s) +
+      '<br><span class="tag ' +
+      (s.pos ? "" : "negative") +
+      '">' +
+      label(s) +
+      "</span></div>";
+    tile.onclick = () => openImage(s);
+    if (overview) $("grid").append(tile);
+    else {
+      const box = document.createElement("div"),
+        lab = document.createElement("label"),
+        check = document.createElement("input");
+      check.type = "checkbox";
+      check.checked = selected.has(s);
+      check.setAttribute("aria-label", "Select " + nameOf(s));
+      check.onchange = () => {
+        if (check.checked) selected.add(s);
+        else selected.delete(s);
+        selectionChanged();
+      };
+      lab.append("Select", check);
+      box.append(tile, lab);
+      $("grid").append(box);
+    }
+  }
+  $("selectedCount").textContent =
+    selected.size + " selected · up to 25 images";
+  $("useSelection").disabled = !selected.size;
+  all("#grid input").forEach(
+    (box) => (box.disabled = !box.checked && selected.size >= 25),
+  );
+  $("prev").disabled = !page;
+  $("next").disabled = (page + 1) * 18 >= matches.length;
+  $("random").disabled = !matches.length;
+  $("position").textContent = matches.length
+    ? "Page " + (page + 1) + " of " + Math.ceil(matches.length / 18)
+    : "No matches. Clear the search or change class.";
+}
+for (const id of ["filter", "sort", "query"])
+  $(id).oninput = () => {
+    page = 0;
+    gallery();
+  };
+all("[data-class]").forEach(
+  (b) =>
+    (b.onclick = () => {
+      page = 0;
+      $("filter").value = b.dataset.class;
+      $("query").value = "";
+      location.hash = "explorer";
+    }),
+);
+$("browse").onclick = () => {
+  page = 0;
+  $("filter").value = $("query").value = "";
+};
+$("prev").onclick = () => {
+  page--;
+  gallery();
+  window.scrollTo(0, 0);
+};
+$("next").onclick = () => {
+  page++;
+  gallery();
+  window.scrollTo(0, 0);
+};
+$("random").onclick = () =>
+  openImage(matches[Math.floor(Math.random() * matches.length)]);
 
-// Offline rule-based assistant (assistant.js): live analysis numbers + a local knowledge base, no AI service.
-function assistantState(){return {analysis,hasImage:!!imageData,width:canvas.width,height:canvas.height,name:sourceName,filterLabel:$('imageFilter').selectedOptions[0].textContent,sharpen:sharpenEnabled}}
-function chat(q){const log=$('chatMessages');log.querySelectorAll('.chat-suggestions').forEach(n=>n.remove());const res=SQAssistant.answer(q,assistantState());
- const u=document.createElement('div');u.className='chat-message user';u.textContent=q;
- const bot=document.createElement('div');bot.className='chat-message bot';bot.textContent=res.text;log.append(u,bot);
- if(res.s&&res.s.length){const row=document.createElement('div');row.className='chat-suggestions';for(const sq of res.s){const btn=document.createElement('button');btn.type='button';btn.textContent=sq;btn.onclick=()=>chat(sq);row.append(btn)}log.append(row)}
- log.scrollTop=log.scrollHeight;$('chatStatus').textContent='Answered on this device · no data sent anywhere.'}
-function openAssistant(){const panel=$('assistantPanel');panel.hidden=false;$('assistantLauncher').setAttribute('aria-expanded','true');$('assistantLauncher').classList.add('is-open');$('chatInput').focus()}
-function closeAssistant(returnFocus=true){const panel=$('assistantPanel');panel.hidden=true;$('assistantLauncher').setAttribute('aria-expanded','false');$('assistantLauncher').classList.remove('is-open');if(returnFocus&&$('upload').hidden===false)$('assistantLauncher').focus()}
-$('assistantLauncher').addEventListener('click',()=>{$('assistantPanel').hidden?openAssistant():closeAssistant()});
-$('assistantClose').addEventListener('click',()=>closeAssistant());
-document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('assistantPanel').hidden)closeAssistant()});
-$('chatForm').addEventListener('submit',e=>{e.preventDefault();const input=$('chatInput'),q=input.value.trim();if(!q)return;chat(q);input.value='';input.focus()});
-document.querySelectorAll('[data-question]').forEach(b=>b.onclick=()=>chat(b.dataset.question));
-updateAuthUI();nav();
+// Image settings are immutable snapshots, shared by preview and export.
+const ranges = [
+  ["angle", "Rotation", -30, 30, "°"],
+  ["brightness", "Brightness", -40, 40, "%"],
+  ["contrast", "Contrast", -40, 40, "%"],
+  ["zoom", "Zoom", 100, 150, "%"],
+  ["blur", "Gaussian blur", 0, 3, " px"],
+  ["noise", "Gaussian noise", 0, 30, ""],
+  ["flipX", "Horizontal flip"],
+  ["flipY", "Vertical flip"],
+];
+const base = {
+  angle: 0,
+  brightness: 0,
+  contrast: 0,
+  zoom: 100,
+  blur: 0,
+  noise: 0,
+  flipX: false,
+  flipY: false,
+};
+let settings = { ...base, angle: 12, brightness: 10 },
+  past = [],
+  future = [],
+  prior,
+  revision = 0;
+for (const [id, title, min, max, unit] of ranges) {
+  const label = document.createElement("label");
+  label.htmlFor = id;
+  label.innerHTML =
+    title +
+    (unit === undefined
+      ? '<input type="checkbox" id="' + id + '">'
+      : '<output id="v' +
+        id +
+        '"></output><input type="range" min="' +
+        min +
+        '" max="' +
+        max +
+        '" id="' +
+        id +
+        '">');
+  $("controls").append(label);
+  $(id).oninput = (e) => {
+    prior ??= settings;
+    settings = {
+      ...settings,
+      [id]: unit === undefined ? e.target.checked : +e.target.value,
+    };
+    clearBatch();
+    preview();
+  };
+  $(id).onchange = () => {
+    if (prior) past.push(prior);
+    prior = null;
+    future = [];
+    sync();
+  };
+}
+function sync() {
+  for (const [id, , , , unit] of ranges) {
+    if (unit === undefined) $(id).checked = settings[id];
+    else {
+      $(id).value = settings[id];
+      $("v" + id).textContent = settings[id] + unit;
+    }
+  }
+  $("undo").disabled = !past.length;
+  $("redo").disabled = !future.length;
+}
+function change(next, redo = false) {
+  if (!redo) {
+    past.push(settings);
+    future = [];
+  }
+  settings = next;
+  clearBatch();
+  preview();
+}
+let saved;
+$("savePreset").onclick = () => {
+  saved = { ...settings };
+  $("restore").disabled = false;
+  $("restore").textContent = "Load saved preset";
+};
+$("restore").onclick = () => change({ ...saved });
+$("reset").onclick = () => change({ ...base });
+$("undo").onclick = () => {
+  future.push(settings);
+  change(past.pop(), true);
+};
+$("redo").onclick = () => {
+  past.push(settings);
+  change(future.pop(), true);
+};
+$("shuffle").onclick = () =>
+  change(
+    Object.fromEntries(
+      ranges.map(([id, , min, max]) => [
+        id,
+        min === undefined
+          ? Math.random() < 0.5
+          : min + Math.floor(Math.random() * (max - min + 1)),
+      ]),
+    ),
+  );
+function rng(seed) {
+  let x = seed >>> 0;
+  return () =>
+    ((x = (Math.imul(1664525, x) + 1013904223) >>> 0) + 0.5) / 4294967296;
+}
+function variant(i) {
+  const seed = 4032 + i * 7919,
+    random = rng(seed);
+  const offset = (key, r, limit) =>
+    Math.round(
+      Math.max(
+        -limit,
+        Math.min(limit, settings[key] + (random() * 2 - 1) * r),
+      ) * 100,
+    ) / 100;
+  return {
+    ...settings,
+    angle: offset("angle", 5, 30),
+    brightness: offset("brightness", 10, 40),
+    seed,
+  };
+}
+async function load(s) {
+  const img = new Image();
+  img.src = s.src;
+  await img.decode();
+  return img;
+}
+function transform(img, t) {
+  const c = document.createElement("canvas");
+  c.width = c.height = 256;
+  const ctx = c.getContext("2d", { willReadFrequently: true });
+  const a = (t.angle * Math.PI) / 180,
+    scale = ((Math.abs(Math.sin(a)) + Math.cos(a)) * t.zoom) / 100;
+  ctx.translate(128, 128);
+  ctx.rotate(a);
+  ctx.scale(t.flipX ? -scale : scale, t.flipY ? -scale : scale);
+  ctx.filter =
+    "brightness(" +
+    (100 + t.brightness) +
+    "%) contrast(" +
+    (100 + t.contrast) +
+    "%) blur(" +
+    t.blur +
+    "px)";
+  ctx.drawImage(img, -128, -128);
+  const pixels = ctx.getImageData(0, 0, 256, 256),
+    d = pixels.data,
+    random = rng(t.seed || 4032);
+  let mean = 0;
+  for (let i = 0; i < d.length; i += 4) {
+    if (t.noise) {
+      const v =
+        t.noise *
+        Math.sqrt(-2 * Math.log(random())) *
+        Math.cos(2 * Math.PI * random());
+      d[i] += v;
+      d[i + 1] += v;
+      d[i + 2] += v;
+    }
+    d[i + 3] = 255;
+    mean += 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
+  }
+  ctx.putImageData(pixels, 0, 0);
+  c.dataset.light = Math.round(mean / 65536);
+  return c;
+}
+let previewCanvas;
+async function preview() {
+  const rev = ++revision;
+  sync();
+  $("saveImage").disabled = true;
+  $("filename").textContent = nameOf(current);
+  $("meta").textContent =
+    label(current) +
+    " · Brightness " +
+    current.light +
+    " / 255 · Contrast (σ) " +
+    current.contrast;
+  try {
+    const img = await load(current);
+    if (rev !== revision) return;
+    const mode = $("mode").selectedIndex;
+    $("compare").replaceChildren();
+    $("compare").className = mode === 1 ? "wipe" : "";
+    show("swipe", mode === 1);
+    function add(c, title) {
+      const fig = document.createElement("figure"),
+        caption = document.createElement("figcaption");
+      caption.textContent = title;
+      fig.append(c, caption);
+      $("compare").append(fig);
+      return c;
+    }
+    if (mode === 2) {
+      for (let i = 0; i < 3; i++) {
+        const v = variant(i),
+          c = add(
+            transform(img, v),
+            v.angle + "° · " + v.brightness + "% light",
+          );
+        if (!i) previewCanvas = c;
+      }
+    } else {
+      add(transform(img, base), "Original");
+      previewCanvas = add(transform(img, settings), "Augmented");
+      if (mode === 1) $("swipe").oninput();
+    }
+    $("metrics").textContent =
+      (mode === 2
+        ? "First variant · "
+        : mode === 1
+          ? "Augmented left / original right · "
+          : "") +
+      "Mean brightness: " +
+      current.light +
+      " → " +
+      previewCanvas.dataset.light +
+      " / 255";
+    $("warning").textContent =
+      settings.blur >= 2 ||
+      settings.zoom >= 125 ||
+      settings.noise >= 20 ||
+      Math.abs(settings.brightness) >= 30
+        ? "Check detail loss before exporting. A faint crack may be obscured."
+        : "";
+    $("saveImage").disabled = false;
+  } catch (e) {
+    console.error(e);
+    $("warning").textContent = "Preview unavailable. Try another image.";
+  }
+}
+$("swipe").oninput = () =>
+  (previewCanvas.style.clipPath =
+    "inset(0 " + (100 - $("swipe").value) + "% 0 0)");
+$("mode").onchange = preview;
+$("saveImage").onclick = () =>
+  previewCanvas.toBlob((b) => download("preview.png", b));
+$("use").onclick = () => {
+  location.hash = "results";
+};
+let target = 50,
+  count = 3;
+const one = () => $("scope").value !== "balance";
+function jobs() {
+  const n = one()
+    ? count * (picked() ? selected.size : 1)
+    : Math.ceil((N * target) / (100 - target)) - P;
+  return Array.from({ length: n }, (_, i) => {
+    const s = picked()
+      ? [...selected][i % selected.size]
+      : one()
+        ? current
+        : positive[i % P];
+    return {
+      source: s.path,
+      output:
+        "Generated/" +
+        label(s) +
+        "/" +
+        i +
+        "_" +
+        nameOf(s).replace(".jpg", ".png"),
+      params: variant(i),
+    };
+  });
+}
+function summary() {
+  const n = jobs().length,
+    p =
+      P +
+      jobs().filter((job) => job.source.startsWith("Walls/Cracked/")).length;
+  return [
+    ["Original", P, N],
+    [generated.length ? "Generated dataset" : "Projected", p, N + P + n - p],
+  ];
+}
+function updatePlan() {
+  $("settingValue").textContent = one() ? count : target + "%";
+  $("bars").innerHTML = summary()
+    .map(([title, p, n]) => {
+      const pct = (100 * p) / (p + n);
+      return (
+        "<p>" +
+        title +
+        " · " +
+        (p + n) +
+        ' images</p><div class="stack"><div style="width:' +
+        pct +
+        '%"></div></div><div class="row"><span><i></i> ' +
+        p +
+        " cracked (" +
+        pct.toFixed(1) +
+        '%)</span><span><i class="neg"></i> ' +
+        n +
+        " non-cracked</span></div>"
+      );
+    })
+    .join("");
+  $("resultTitle").textContent = generated.length
+    ? "Generated distribution"
+    : "Projected distribution";
+  $("generate").textContent = "Generate " + jobs().length + " images";
+  $("archive").disabled = !generated.length;
+}
+function plan() {
+  $("settings").innerHTML =
+    '<label for="setting">' +
+    (picked()
+      ? "Copies per image (" + selected.size + " selected)"
+      : one()
+        ? "Copies of " + nameOf(current)
+        : "Target cracked share") +
+    '<output id="settingValue"></output><input id="setting" type="range" ' +
+    (one()
+      ? 'min="1" max="10" value="' + count + '"'
+      : 'min="22" max="50" value="' + target + '"') +
+    "></label>";
+  $("setting").oninput = (e) => {
+    if (one()) count = +e.target.value;
+    else target = +e.target.value;
+    clearBatch();
+    updatePlan();
+  };
+  $("recipe").textContent =
+    "Base settings · " +
+    ranges
+      .map(
+        ([id, title, , , unit]) =>
+          title +
+          " " +
+          (unit === undefined
+            ? settings[id]
+              ? "on"
+              : "off"
+            : settings[id] + unit),
+      )
+      .join(" · ");
+  updatePlan();
+}
+$("scope").onchange = () => {
+  clearBatch();
+  plan();
+};
+function clearBatch() {
+  generated = [];
+  $("status").textContent = "";
+  $("outputs").replaceChildren();
+  $("archive").disabled = true;
+}
+function lock(value) {
+  busy = value;
+  for (const el of all(
+    "header, #overview, #explorer, #studio, #results select, #results input, #results a, #results button:not(#cancel)",
+  ))
+    el.inert = value;
+  show("cancel", value);
+}
+$("cancel").onclick = () => {
+  stop = true;
+};
+const frame = () => new Promise((resolve) => setTimeout(resolve, 0));
+const png = (c) =>
+  new Promise((resolve, reject) =>
+    c.toBlob((blob) =>
+      blob ? resolve(blob) : reject(Error("PNG encoding failed")),
+    ),
+  );
+$("generate").onclick = async () => {
+  if (busy) return;
+  clearBatch();
+  updatePlan();
+  stop = false;
+  lock(true);
+  const list = jobs(),
+    files = [];
+  try {
+    for (const job of list) {
+      $("status").textContent =
+        "Processing " + (files.length + 1) + " of " + list.length;
+      const c = transform(
+        await load(samples.find((s) => s.path === job.source)),
+        job.params,
+      );
+      files.push({
+        blob: await png(c),
+        light: +c.dataset.light,
+        thumb: c.toDataURL("image/jpeg", 0.8),
+      });
+      await frame();
+      if (stop) {
+        $("status").textContent = "Cancelled. Originals unchanged.";
+        return;
+      }
+    }
+    generated = files;
+    const groups = [
+      list.map((job) => samples.find((s) => s.path === job.source)),
+      files,
+    ];
+    const bins = groups.map((group) =>
+      Array.from(
+        { length: 16 },
+        (_, i) => group.filter((s) => s.light >> 4 === i).length,
+      ),
+    );
+    const peak = Math.max(...bins.flat());
+    const charts = bins
+      .map(
+        (data, i) =>
+          "<article><h3>" +
+          (i ? "Generated" : "Source (with repeats)") +
+          "</h3><p>Mean brightness · " +
+          (
+            groups[i].reduce((sum, s) => sum + s.light, 0) / files.length
+          ).toFixed(1) +
+          ' / 255</p><div class="plot">' +
+          data
+            .map(
+              (n, j) =>
+                '<div title="' +
+                j * 16 +
+                "–" +
+                (j * 16 + 15) +
+                ": " +
+                n +
+                '" style="height:' +
+                (100 * n) / peak +
+                '%"></div>',
+            )
+            .join("") +
+          '</div><div class="row"><span>0</span><span>Intensity · peak ' +
+          peak +
+          " images</span><span>255</span></div></article>",
+      )
+      .join("");
+    $("outputs").innerHTML =
+      '<h2>Brightness comparison</h2><div class="columns">' +
+      charts +
+      "</div><h2>Generated images · " +
+      files.length +
+      '</h2><div class="outputs">' +
+      files
+        .map(
+          (f, i) =>
+            '<figure><img loading="lazy" src="' +
+            f.thumb +
+            '" alt="Variant ' +
+            (i + 1) +
+            '"><figcaption>' +
+            list[i].source.split("/").pop() +
+            " · " +
+            list[i].params.angle +
+            "°</figcaption></figure>",
+        )
+        .join("") +
+      "</div>";
+    $("status").textContent =
+      files.length + " images ready. Review the gallery before downloading.";
+  } catch (e) {
+    console.error(e);
+    clearBatch();
+    $("status").textContent = "Generation failed. Check image files and retry.";
+  } finally {
+    lock(false);
+    updatePlan();
+  }
+};
+function download(name, data, type = "application/octet-stream") {
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(
+    data instanceof Blob ? data : new Blob([data], { type }),
+  );
+  a.download = name;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 30000);
+}
+const credit =
+  "SDNET2018, Maguire, Dorafshan & Thomas (2018), Utah State University. https://doi.org/10.15142/T3TD19 CC BY 4.0 https://creativecommons.org/licenses/by/4.0/ . Walls contains originals. Generated contains transformed derivatives.";
+const config = () =>
+  JSON.stringify(
+    {
+      credit,
+      scope: $("scope").value,
+      targetPercent: one() ? null : target,
+      base: settings,
+      jobs: jobs(),
+    },
+    null,
+    2,
+  );
+const csv = () =>
+  [
+    "state,cracked,non_cracked,total,positive_percent",
+    ...summary().map(([state, p, n]) =>
+      [state, p, n, p + n, ((p * 100) / (p + n)).toFixed(3)].join(","),
+    ),
+  ].join("\n");
+$("config").onclick = () =>
+  download("recipe.json", config(), "application/json");
+$("csv").onclick = () => download("statistics.csv", csv(), "text/csv");
+function script() {
+  return `"""Run with Python 3, Pillow and NumPy in the extracted dataset folder.
+Replays the recipe with different interpolation and noise sampling from Canvas.
+${credit}
+"""
+import json, math
+from pathlib import Path
+import numpy as np
+from PIL import Image, ImageOps, ImageFilter
+
+recipe = json.loads(r'''${config()}''')
+for job in recipe["jobs"]:
+    p = job["params"]
+    im = Image.open(job["source"]).convert("RGB")
+    if p["flipX"]:
+        im = ImageOps.mirror(im)
+    if p["flipY"]:
+        im = ImageOps.flip(im)
+    a = math.radians(p["angle"])
+    scale = (math.cos(a)+abs(math.sin(a))) * p["zoom"]/100
+    c, s = math.cos(a)/scale, math.sin(a)/scale
+    im = im.transform((256,256), Image.Transform.AFFINE,
+        (c,s,128*(1-c-s),-s,c,128*(1+s-c)), Image.Resampling.BILINEAR)
+    arr = np.asarray(im, dtype=float)*(1+p["brightness"]/100)
+    arr = (arr-127.5)*(1+p["contrast"]/100)+127.5
+    im = Image.fromarray(arr.clip(0,255).astype("uint8")).filter(ImageFilter.GaussianBlur(p["blur"]))
+    noise = np.random.default_rng(p["seed"]).normal(0,p["noise"],(256,256,1))
+    dest = Path("Replay") / job["output"]
+    dest.parent.mkdir(parents=True,exist_ok=True)
+    Image.fromarray((np.asarray(im)+noise).clip(0,255).astype("uint8")).save(dest)
+`;
+}
+$("python").onclick = () => download("replay.py", script(), "text/plain");
+$("archive").onclick = async () => {
+  if (busy || !generated.length) return;
+  lock(true);
+  stop = false;
+  try {
+    const zip = new JSZip();
+    samples.forEach((s) =>
+      zip.file(s.path, s.src.split(",")[1], { base64: true }),
+    );
+    jobs().forEach((job, i) => zip.file(job.output, generated[i].blob));
+    zip
+      .file("recipe.json", config())
+      .file("statistics.csv", csv())
+      .file("CREDITS.txt", credit)
+      .file("replay.py", script());
+    const blob = await zip.generateAsync({ type: "blob" }, (m) => {
+      $("status").textContent = "Packing " + Math.round(m.percent) + "%";
+    });
+    if (!stop) download("AugmentLab-dataset.zip", blob);
+    $("status").textContent = stop
+      ? "Download cancelled."
+      : "Dataset ZIP prepared.";
+  } catch (e) {
+    console.error(e);
+    $("status").textContent = "ZIP unavailable. Check jszip.min.js and retry.";
+  } finally {
+    lock(false);
+  }
+};
+histogram();
+route();
