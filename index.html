@@ -1,134 +1,257 @@
-<!DOCTYPE html>
-
-<html lang="en"><head><meta charset="utf-8"/><meta content="width=device-width,initial-scale=1" name="viewport"/><meta content="SpectraQual: human-centred interactive RGB image region analysis dashboard" name="description"/><title>SpectraQual | Image RGB Analysis</title><link href="styles.css" rel="stylesheet"/><link href="apple-theme.css" rel="stylesheet"/></head>
-<body><a class="skip" href="#main">Skip to main content</a><header class="topbar">
-<a aria-label="SpectraQual home" class="brand" href="#home"><span class="mark">◇</span> SpectraQual <span class="brand-secondary">/ Image Lab</span></a>
-<button aria-controls="nav" aria-expanded="false" class="mobile-nav" id="navToggle">Menu ☰</button>
-<nav aria-label="Primary navigation" id="nav">
-<a data-nav="home" href="#home">Home</a><a data-nav="upload" href="#upload">Workspace</a><a data-nav="spectra" href="#spectra">Guide</a><a data-nav="about" href="#about">About</a>
-</nav><div class="nav-actions" id="navActions"><a class="login-link" href="#login">Sign In</a><a class="signup-link" href="#signup">Sign Up</a></div>
-</header>
-<main id="main">
-<section class="page landing-page" id="home">
-<div class="product-scroll-scene"><div class="landing-hero" id="landing-top"><div class="product-visual" aria-hidden="true"><img src="spectral-hero.jpg" alt=""/><div class="visual-roi"></div><div class="visual-channels"><i></i><i></i><i></i></div></div>
-<div class="landing-hero-inner">
-<span class="landing-kicker">IMAGE COLOUR ANALYSIS</span>
-<h1>Explore colours in an image.<br/><em>One region at a time.</em></h1>
-<p>An accessible workspace to upload an image, select a region, compare RGB channel intensity and get clear explanations of the results.</p>
-<div class="hero-actions"><a class="btn primary" href="#upload">Open Image Workspace →</a><a class="btn outline-light" href="#spectra">Learn About RGB Analysis</a></div>
-<p class="landing-disclaimer">Private by design: processed on your device · RGB colour analysis, not calibrated spectroscopy</p>
-</div>
-<a aria-label="Scroll to research background" class="scroll-cue" href="#research-background">Explore the project <span aria-hidden="true">↓</span></a>
-</div></div>
-<div class="landing-section research-background" id="research-background">
-<div class="landing-container split-layout">
-<div><div class="eyebrow dark">THE RESEARCH</div><h2><span class="serif-accent">Final Year</span><br/>Research Project</h2></div>
-<div class="landing-copy"><h3>Image-Based RGB Channel Analysis: A Human-Centred Interactive Dashboard</h3>
-<p>Ordinary digital images record red, green and blue colour channels. Users may want to inspect how these channels vary across different parts of an image without specialised hyperspectral equipment.</p>
-<p>This HCI project helps students and novice image analysts select regions, view channel statistics, and understand the limitations of RGB images. It does not claim to reconstruct a continuous spectrum.</p>
-</div>
-</div>
-</div>
-<div class="landing-section landing-stats">
-<div class="landing-container stats-layout">
-<div><strong>0–255</strong><span>RGB colour channels</span></div>
-<div><strong>4</strong><span>interactive analysis features</span></div>
-<div><strong>0</strong><span>images sent to a server</span></div>
-<div><strong>0–255</strong><span>channel intensity scale</span></div>
-</div>
-</div>
-<div class="landing-section landing-features" id="landing-features">
-<div class="landing-container"><div class="section-heading"><div class="eyebrow dark">WHAT YOU CAN DO</div><h2>Research tools</h2><p>Four practical interactions in one clear workspace.</p></div>
-<div class="feature-tiles">
-<article class="landing-tile"><span class="tile-no">01 / EXPLORE</span><div aria-hidden="true" class="tile-icon">⌁</div><h3>Upload an image</h3><p>Choose your own PNG, JPEG or WebP photo, or load the built-in sample.</p><a href="#upload">Open Image Workspace →</a></article>
-<article class="landing-tile"><span class="tile-no">02 / REVIEW</span><div aria-hidden="true" class="tile-icon">▥</div><h3>Select a region</h3><p>Drag over part of the image to isolate the pixels you want to inspect.</p><a href="#upload">Select a Region →</a></article>
-<article class="landing-tile"><span class="tile-no">00–255 / ASSESS</span><div aria-hidden="true" class="tile-icon">✓</div><h3>Interpret RGB results</h3><p>Compare red, green and blue intensity and ask the assistant for simple explanations.</p><a href="#upload">View Analysis →</a></article>
-</div>
-</div>
-</div>
-<div class="landing-section landing-process"><div class="landing-container"><div class="section-heading"><div class="eyebrow dark">RESEARCH WORKFLOW</div><h2>From image to insight</h2></div>
-<div class="process-list"><div><b>01</b><h3>Load an image</h3><p>Use your own photo or a built-in test image.</p></div><div><b>02</b><h3>Select a region</h3><p>Drag a rectangle to choose the pixels to analyse.</p></div><div><b>00–255</b><h3>Interpret colour channels</h3><p>Read the RGB chart, summary and offline assistant guidance.</p></div></div>
-</div></div>
-<div class="landing-cta"><div class="landing-container"><div class="eyebrow">START EXPLORING</div><h2>Ready to explore image colours?</h2><p>Upload a photo, select a region and see its RGB channel statistics.</p><a class="btn primary" href="#upload">Start Image Analysis →</a></div></div>
-
-</section>
-<section class="page landing-page subpage" hidden="" id="spectra">
-<div class="subpage-hero"><div class="landing-hero-inner">
-<span class="landing-kicker">THE GUIDE</span>
-<h1>Everything you need to know.<br/><em>In a few minutes.</em></h1>
-<p>How the workspace works, what it measures, how to read the chart, and where its limits are.</p>
-<nav aria-label="On this page" class="page-jump"><button data-scroll="guide-how" type="button">How it works</button><button data-scroll="guide-measure" type="button">What is measured</button><button data-scroll="guide-chart" type="button">Reading the chart</button><button data-scroll="guide-limits" type="button">Limits</button></nav>
-</div></div>
-<div class="landing-section landing-process" id="guide-how"><div class="landing-container"><div class="section-heading"><div class="eyebrow dark">01 · HOW IT WORKS</div><h2>Four steps to a result</h2><p>The same clear sequence every time you analyse an image.</p></div>
-<div class="process-list four"><div><b>01</b><h3>Upload or load example</h3><p>Choose a PNG, JPEG or WebP photo, or use the built-in sample.</p></div><div><b>02</b><h3>Select a region</h3><p>Drag a rectangle on the image, or use a quick-select preset.</p></div><div><b>03</b><h3>Adjust &amp; review</h3><p>Try a colour filter or sharpening, then read the RGB results.</p></div><div><b>04</b><h3>Ask &amp; export</h3><p>Ask the assistant to explain, then export a CSV of the analysis.</p></div></div>
-<p class="section-cta"><a class="btn primary" href="#upload">Open the Workspace →</a></p>
-</div></div>
-<div class="landing-section research-background" id="guide-measure"><div class="landing-container split-layout">
-<div><div class="eyebrow dark">02 · THE MEASUREMENT</div><h2><span class="serif-accent">What is</span><br/>measured?</h2></div>
-<div class="landing-copy"><h3>Every pixel in your selected region.</h3><p>For every pixel inside a selected region, the application reads red (R), green (G) and blue (B) values on a 0–255 scale. It calculates each channel's mean intensity and the region's mean luminance approximation.</p><p>Each result is calculated locally from the image pixels, without transferring image data to a server.</p></div>
-</div></div>
-<div class="landing-section landing-stats"><div class="landing-container stats-layout">
-<div><strong>3</strong><span>broad colour channels (R, G, B)</span></div>
-<div><strong>0–255</strong><span>intensity scale per channel</span></div>
-<div><strong>Mean</strong><span>intensity per channel</span></div>
-<div><strong>1</strong><span>luminance approximation</span></div>
-</div></div>
-<div class="landing-section landing-features" id="guide-chart"><div class="landing-container"><div class="section-heading"><div class="eyebrow dark">03 · READING THE CHART</div><h2>How to interpret the chart</h2><p>Three bars, one selected region.</p></div>
-<div class="feature-tiles">
-<article class="landing-tile"><span class="tile-no">COMPARE</span><div aria-hidden="true" class="tile-icon">▥</div><h3>Three bars, one region</h3><p>The three bars compare mean channel intensity for the currently selected image region.</p></article>
-<article class="landing-tile"><span class="tile-no">READ</span><div aria-hidden="true" class="tile-icon">⌁</div><h3>A taller bar means more intensity</h3><p>A larger green bar means the selected pixels contain more green-channel intensity in the displayed image.</p></article>
-<article class="landing-tile"><span class="tile-no">LIMIT</span><div aria-hidden="true" class="tile-icon">!</div><h3>Not a material identifier</h3><p>A higher channel value does not identify the material or chemical composition of what is shown.</p></article>
-</div></div></div>
-<div class="landing-section research-background" id="guide-limits"><div class="landing-container split-layout">
-<div><div class="eyebrow dark">04 · LIMITS</div><h2><span class="serif-accent">Read results</span><br/>responsibly</h2></div>
-<div class="landing-copy"><h3>Image RGB intensity, not spectroscopy.</h3><p>Standard RGB photographs have three broad colour channels. This tool does not measure calibrated reflectance, narrow wavelength bands, or hyperspectral data, and it cannot recover a full spectrum without additional equipment, calibration and assumptions.</p><p>Do not use these results to identify chemical composition or make laboratory-grade spectral claims.</p></div>
-</div></div>
-<div class="landing-section landing-features"><div class="landing-container"><div class="section-heading"><div class="eyebrow dark">WHAT AFFECTS THE VALUES</div><h2>Factors that change results</h2><p>The same object can report different RGB values.</p></div>
-<div class="feature-tiles">
-<article class="landing-tile"><span class="tile-no">LIGHT</span><div aria-hidden="true" class="tile-icon">◐</div><h3>Shadows</h3><p>Uneven lighting and shadows lower channel intensity in parts of the image.</p></article>
-<article class="landing-tile"><span class="tile-no">CAMERA</span><div aria-hidden="true" class="tile-icon">◎</div><h3>White balance &amp; camera response</h3><p>Each camera and its colour settings record the same scene differently.</p></article>
-<article class="landing-tile"><span class="tile-no">FILE</span><div aria-hidden="true" class="tile-icon">▦</div><h3>Compression</h3><p>Lossy formats such as JPEG alter pixel values when the image is saved.</p></article>
-</div>
-<div class="process-list good-practice"><div><b>✓</b><h3>Stay in one image</h3><p>Compare regions within the same image.</p></div><div><b>✓</b><h3>Keep conditions consistent</h3><p>Use consistent acquisition conditions when comparing.</p></div><div><b>✓</b><h3>Avoid lab-grade claims</h3><p>Treat results as digital colour intensity only.</p></div></div>
-</div></div>
-<div class="landing-cta"><div class="landing-container"><div class="eyebrow">PUT IT INTO PRACTICE</div><h2>Ready to try it?</h2><p>Open the workspace, select a region and compare the bars.</p><a class="btn primary" href="#upload">Open the Workspace →</a></div></div>
-</section>
-<section class="page landing-page subpage" hidden="" id="about">
-<div class="subpage-hero"><div class="landing-hero-inner">
-<span class="landing-kicker">ABOUT THE PROJECT</span>
-<h1>About SpectraQual.<br/><em>Designed around its users.</em></h1>
-<p>An image-based RGB analysis dashboard for students, educators and novice image analysts who need to inspect colour differences between regions of a photograph.</p>
-<nav aria-label="On this page" class="page-jump"><button data-scroll="about-features" type="button">What it does</button><button data-scroll="about-privacy" type="button">Privacy</button><button data-scroll="about-access" type="button">Accessibility</button></nav>
-</div></div>
-<div class="landing-section landing-features" id="about-features"><div class="landing-container"><div class="section-heading"><div class="eyebrow dark">WHAT IT DOES</div><h2>Everything in one workspace</h2><p>Import, analyse, explain and export — without leaving the page.</p></div>
-<div class="feature-tiles">
-<article class="landing-tile"><span class="tile-no">01 / INPUT</span><div aria-hidden="true" class="tile-icon">⌁</div><h3>Import &amp; select</h3><p>Import an image, select a region, and reset selections at any time.</p><a href="#upload">Open the Workspace →</a></article>
-<article class="landing-tile"><span class="tile-no">02 / PROCESS</span><div aria-hidden="true" class="tile-icon">▥</div><h3>Filter, sharpen &amp; analyse</h3><p>Apply colour filters and sharpening; calculate and view processed RGB intensity statistics.</p><a href="#upload">View analysis →</a></article>
-<article class="landing-tile"><span class="tile-no">03 / OUTPUT</span><div aria-hidden="true" class="tile-icon">✓</div><h3>Ask &amp; export</h3><p>Ask the explanatory assistant about your results and export them as CSV.</p><a href="#upload">Ask about results →</a></article>
-</div></div></div>
-<div class="landing-section landing-stats" id="about-privacy"><div class="landing-container stats-layout">
-<div><strong>0</strong><span>files sent to a server</span></div>
-<div><strong>0</strong><span>images saved across reloads</span></div>
-<div><strong>Local</strong><span>decoding in your browser</span></div>
-<div><strong>CSV</strong><span>export for your own record</span></div>
-</div></div>
-<div class="landing-section research-background"><div class="landing-container split-layout">
-<div><div class="eyebrow dark">YOUR DATA</div><h2><span class="serif-accent">Privacy</span><br/>&amp; data handling</h2></div>
-<div class="landing-copy"><h3>Nothing leaves your device.</h3><p>Images are decoded and analysed in your browser. This version does not send files to a server and does not save your image across reloads.</p><p>Export the analysis CSV if you need a record.</p></div>
-</div></div>
-<div class="landing-section research-background" id="about-access"><div class="landing-container split-layout">
-<div><div class="eyebrow dark">HCI &amp; ACCESSIBILITY</div><h2><span class="serif-accent">Designed for</span><br/>everyone</h2></div>
-<div class="landing-copy"><h3>Visible status, clear feedback, user control.</h3><p>Visible loading, processing and error messages, clear region feedback, consistent controls, reset actions, meaningful labels, keyboard-operable region presets and responsiveness.</p><p>Review against ISO 9241-210:2019, ISO 9241-11:2018 and relevant WCAG 2.2 criteria; full compliance is not claimed.</p></div>
-</div></div>
-<div class="landing-cta"><div class="landing-container"><div class="eyebrow">SCIENTIFIC LIMITATION</div><h2>RGB analysis is not hyperspectral analysis.</h2><p>There is no calibrated wavelength-resolved spectrum or scientific diagnosis.</p><a class="btn primary" href="#spectra">Read the Guide →</a></div></div>
-</section>
-<section class="page auth-page" hidden="" id="login"><div class="auth-card"><a class="auth-brand" href="#home">◇  SpectraQual</a><span class="landing-kicker">SIGN IN</span><h1>Welcome back.<br/><em>Pick up where you left off.</em></h1><p class="auth-lead">Sign in to access the image analysis workspace.</p><div class="demo-note">Try it instantly with the test account <strong>demo@spectraqual.test</strong> / <strong>Demo123!</strong>, or create your own account.</div><form id="loginForm"><label>Email address<input autocomplete="email" id="loginEmail" placeholder="name@example.com" required="" type="email"/></label><label>Password<input autocomplete="current-password" id="loginPassword" placeholder="Your password" required="" type="password"/></label><div class="auth-options"><label class="check-label"><input id="rememberMe" type="checkbox"/> Remember me (this tab only)</label><a href="#reset-password">Forgot password?</a></div><p class="form-error" hidden="" id="loginError" role="alert"></p><button class="submit-btn" type="submit">Sign In</button></form><p class="auth-bottom">Don't have an account? <a href="#signup">Sign Up</a></p></div></section>
-<section class="page auth-page" hidden="" id="signup"><div class="auth-card"><a class="auth-brand" href="#home">◇  SpectraQual</a><span class="landing-kicker">SIGN UP</span><h1>Create an account.<br/><em>Start exploring colours.</em></h1><p class="auth-lead">Start analysing image colours in under a minute.</p><form id="signupForm"><label>Full name<input autocomplete="name" id="signupName" minlength="2" placeholder="Enter your full name" required=""/></label><label>Email address<input autocomplete="email" id="signupEmail" placeholder="Enter your email" required="" type="email"/></label><label>Password<input autocomplete="new-password" id="signupPassword" minlength="8" placeholder="At least 8 characters" required="" type="password"/></label><label>Confirm password<input autocomplete="new-password" id="signupConfirm" placeholder="Confirm password" required="" type="password"/></label><p class="form-error" hidden="" id="signupError" role="alert"></p><button class="submit-btn" type="submit">Create Account</button></form><p class="auth-bottom">Already have an account? <a href="#login">Sign In</a></p><p class="auth-footnote">Your account is stored only in this browser tab. Please don’t reuse a password from another service.</p></div></section>
-<section class="page auth-page" hidden="" id="reset-password"><div class="auth-card"><a class="auth-brand" href="#home">◇  SpectraQual</a><span class="landing-kicker">ACCOUNT HELP</span><h1>Password help.<br/><em>We’ve got you.</em></h1><p class="auth-lead">Email password reset isn’t available yet. Sign in with the test account, or create a new account in a few seconds.</p><a class="btn secondary" href="#login">Return to Sign In</a></div></section>
-<section class="page" hidden="" id="upload"><div class="page-head"><div><div class="landing-kicker">INTERACTIVE IMAGE WORKSPACE</div><h1>Image spectral analysis. <em>One region at a time.</em></h1><p>Explore colour-channel intensity within a selected region of an RGB image.</p></div><button class="btn secondary" id="resetWorkspace" type="button">Reset workspace ↺</button></div><div class="notice"><strong>RGB image analysis, not hyperspectral spectroscopy.</strong> Channel intensity is affected by lighting, camera settings and image processing. Results are not calibrated wavelength-specific reflectance.</div><div class="workspace-layout"><div class="panel upload-strip"><div class="panel-head"><h2>1. Load an image</h2><span>Local processing only</span></div><div class="toolbar"><label class="field">Choose PNG, JPEG or WebP (max 8 MB)<input accept="image/png,image/jpeg,image/webp,.png,.jpg,.jpeg,.webp" id="imageFile" type="file"/></label><button class="btn secondary" id="loadDemo" type="button">Load sample image</button></div><p aria-live="polite" class="status-line" id="imageStatus" role="status">No image loaded. Choose a file or load the sample image.</p></div><div class="image-analysis-grid"><div class="panel preview-panel"><div class="panel-head"><h2>2. Image preview &amp; region</h2><span id="imageDimensions">Awaiting image</span></div><p class="hint">Drag to select a region, or use a quick selection below. Results update immediately.</p><div class="image-canvas-wrap"><canvas aria-label="Image preview; drag to draw a rectangular region of interest" height="450" id="imageCanvas" tabindex="0" width="720"></canvas><div id="canvasPlaceholder">Load an image to begin region selection.</div></div><div class="toolbar region-actions"><button class="btn secondary" disabled="" id="fullRegion" type="button">Use full image</button><button class="btn secondary" disabled="" id="sampleLeaf" type="button">Select centre region</button><button class="btn secondary" disabled="" id="sampleBackground" type="button">Select top-left region</button></div><p aria-live="polite" class="status-line" id="regionStatus" role="status">No region selected.</p></div><div class="analysis-inspector"><div class="panel effects-panel"><div class="panel-head"><h2>3. Effects</h2><span id="processingState">Awaiting image</span></div><p class="hint">Preview and RGB values update together. Original image stays unchanged.</p><div class="toolbar processing-toolbar"><label class="field" for="imageFilter">Colour filter<select disabled="" id="imageFilter"><option value="none">Original (no filter)</option><option value="grayscale">Grayscale</option><option value="sepia">Sepia</option><option value="contrast">High contrast</option></select></label><label class="field sharpen-field" for="sharpenToggle"><span>Image enhancement</span><span class="check-label"><input disabled="" id="sharpenToggle" type="checkbox"/> Sharpen edges</span></label><button class="btn secondary" disabled="" id="resetProcessing" type="button">Reset effects ↺</button></div><p aria-live="polite" class="status-line" id="processingStatus" role="status">No effects applied. Load an image to begin.</p></div><div class="panel results-panel"><div class="panel-head"><h2>4. Results at a glance</h2><span id="analysisState">Awaiting image</span></div><div class="empty" id="analysisEmpty">Load an image and select a region to see results.</div><div hidden="" id="analysisResults"><div class="metric-grid rgb-metrics" id="rgbMetrics"></div><div aria-label="Mean intensity for red, green and blue channels" class="channel-bars" id="channelBars"></div><p aria-live="polite" class="hint" id="analysisExplanation"></p><button class="btn secondary" id="downloadAnalysis" type="button">Export analysis CSV ↓</button></div></div></div></div><aside aria-label="RGB analysis assistant" aria-modal="false" class="panel assistant-panel chat-popover" hidden="" id="assistantPanel" role="dialog"><div class="panel-head"><h2>5. Analysis assistant</h2><button aria-label="Close analysis assistant" class="chat-close" id="assistantClose" type="button">×</button></div><div aria-label="Chat messages" aria-live="polite" class="chat-messages" id="chatMessages" role="log"><div class="chat-message bot">Hi! I can explain your results, the tools and the science behind them. Try a suggestion below or type your own question.</div></div><div class="prompt-list"><button data-question="Summarise my results" type="button">Summarise my results</button><button data-question="Which channel is highest?" type="button">Which channel is highest?</button><button data-question="What colour is my region?" type="button">What colour is my region?</button><button data-question="What does sharpen do?" type="button">What does sharpen do?</button><button data-question="Is this hyperspectral?" type="button">Is this hyperspectral?</button><button data-question="What can you do?" type="button">More topics…</button></div><form class="chat-form" id="chatForm"><label for="chatInput">Your question</label><div class="chat-compose"><input id="chatInput" maxlength="240" placeholder="Ask about the analysis…" required="" type="text"><button class="btn primary" type="submit">Send</button></input></div></form><p class="hint chat-disclaimer" id="chatStatus" role="status">Answered on this device · no data sent anywhere.</p></aside><button aria-controls="assistantPanel" aria-expanded="false" class="chat-launcher" id="assistantLauncher" type="button"><svg aria-hidden="true" fill="none" height="22" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" viewbox="0 0 24 24" width="22"><path d="M21 11.5a8.5 8.5 0 0 1-8.5 8.5 9 9 0 0 1-4-.9L3 21l1.9-5.5a9 9 0 0 1-.9-4A8.5 8.5 0 0 1 12.5 3 8.5 8.5 0 0 1 21 11.5Z"></path><path d="M8.5 11.5h8"></path><path d="M8.5 14.5h5"></path></svg><span>Ask about results</span></button></div></section>
-</main><div aria-live="polite" class="toast" id="toast" role="status"></div><footer class="site-footer"><div class="footer-inner">
-<div class="footer-brand"><a class="footer-logo" href="#home"><span class="mark" aria-hidden="true">◇</span> SpectraQual</a><p>Explore the colours in any image, one region at a time. Upload, select, compare RGB channels and export your results, all privately in your browser.</p><a class="footer-cta" href="#upload">Open the Workspace →</a></div>
-<nav aria-label="Footer" class="footer-col"><h3>Product</h3><a href="#upload">Workspace</a><a href="#spectra">Guide</a><a href="#about">About</a><a href="#signup">Create an account</a></nav>
-<div class="footer-col"><h3>Developers</h3><ul class="footer-team"><li><p class="footer-person">Tong Li Qiu</p><a href="mailto:23058518@siswa.um.edu.my">23058518@siswa.um.edu.my</a></li><li><p class="footer-person">Zhang Shi Hao</p><a href="mailto:22095739@siswa.um.edu.my">22095739@siswa.um.edu.my</a></li><li><p class="footer-person">Canyang Guo</p><a href="mailto:22085592@siswa.um.edu.my">22085592@siswa.um.edu.my</a></li></ul></div>
-<div class="footer-col"><h3>Supervisor</h3><p class="footer-person">Assoc. Prof. Ir. Dr. Norrima binti Mokhtar</p><p>Department of Electrical Engineering<br/>Faculty of Engineering</p><a href="mailto:norrimamokhtar@um.edu.my">norrimamokhtar@um.edu.my</a><a class="footer-profile-link" href="https://umexpert.um.edu.my/norrimamokhtar.html" rel="noopener" target="_blank">View UM Expert profile <span aria-hidden="true">↗</span><span class="sr-only"> (opens in a new tab)</span></a></div>
-</div><div class="footer-bottom"><span>© 2026 SpectraQual. All rights reserved.</span><span class="footer-badges"><span>🔒 Images never leave your device</span><span>RGB colour analysis · not calibrated spectroscopy</span></span></div></footer><script src="assistant.js"></script><script src="app.js"></script><script src="scroll-story.js"></script></body></html>
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>AugmentLab · Concrete walls</title>
+    <link rel="stylesheet" href="styles.css" />
+    <script defer src="samples.js"></script>
+    <script defer src="jszip.min.js"></script>
+    <script defer src="app.js"></script>
+  </head>
+  <body>
+    <header>
+      <div class="wrap row">
+        <a class="brand" href="#overview"
+          ><svg
+            width="35"
+            height="35"
+            viewBox="0 0 36 36"
+            fill="none"
+            stroke="#b3ef94"
+            stroke-width="3"
+          >
+            <path d="M2 11 18 3 34 11 18 19Z" fill="#b3ef94" />
+            <path d="M2 18 18 26 34 18M2 25 18 33 34 25" /></svg
+          >AugmentLab</a
+        >
+        <nav>
+          <a href="#overview">Overview</a><a href="#explorer">Explorer</a
+          ><a href="#studio">Studio</a><a href="#results">Results</a>
+        </nav>
+        <button id="help">ⓘ &nbsp; Guide</button>
+      </div>
+    </header>
+    <main class="wrap">
+      <section id="overview">
+        <div class="row title">
+          <div>
+            <small>SDNET2018 &nbsp; / &nbsp; TRAINING DEMO</small>
+            <h1>Concrete walls</h1>
+            <span
+              >250 images &nbsp; · &nbsp; 256 × 256 px &nbsp; · &nbsp; RGB
+              JPEG</span
+            >
+          </div>
+          <a class="primary" href="#studio">Open studio &nbsp; →</a>
+        </div>
+        <div class="columns">
+          <article>
+            <div class="row">
+              <h2>Class distribution</h2>
+              <em>3.72 : 1</em>
+            </div>
+            <div class="dist">
+              <div class="ring"><strong>250</strong>Images</div>
+              <div class="legend">
+                <button data-class="1">
+                  <i></i>Cracked <b>53</b><span>Positive</span
+                  ><span>21.2%</span>
+                </button>
+                <button data-class="0">
+                  <i class="neg"></i>Non-cracked <b>197</b><span>Negative</span
+                  ><span>78.8%</span>
+                </button>
+              </div>
+            </div>
+            <div class="hint">
+              Cracked images are underrepresented.
+              <a href="#results">Plan a batch →</a>
+            </div>
+          </article>
+          <article>
+            <div class="row">
+              <h2>Brightness distribution</h2>
+              <select aria-label="Histogram class" id="histClass">
+                <option value="">All classes</option>
+                <option value="1">Cracked</option>
+                <option value="0">Non-cracked</option>
+              </select>
+            </div>
+            <div id="hist"></div>
+          </article>
+        </div>
+      </section>
+      <section id="explorer">
+        <div class="row title">
+          <h2 id="galleryTitle">Sample preview</h2>
+          <a href="#explorer" id="browse">View all images →</a>
+        </div>
+        <div class="row filters">
+          <select aria-label="Filter class" id="filter">
+            <option value="">All classes</option>
+            <option value="1">Cracked</option>
+            <option value="0">Non-cracked</option>
+          </select>
+          <input
+            type="search"
+            id="query"
+            aria-label="Image ID"
+            placeholder="Search image ID"
+          />
+          <select aria-label="Sort" id="sort">
+            <option value="">Default order</option>
+            <option value="light">Brightest first</option>
+            <option value="contrast">Highest contrast</option>
+            <option value="path">Image ID</option>
+          </select>
+          <button id="random">Random sample ↗</button>
+        </div>
+        <div id="selection" class="row">
+          <span id="selectedCount"></span
+          ><button id="clearSelection">Clear selection</button
+          ><button id="useSelection">Plan selection →</button>
+        </div>
+        <div id="grid"></div>
+        <div id="pages" class="row">
+          <button id="prev">← Previous</button><span id="position"></span
+          ><button id="next">Next →</button>
+        </div>
+      </section>
+      <section id="studio">
+        <div class="row title">
+          <div>
+            <small>AUGMENTATION STUDIO</small>
+            <h1 id="filename"></h1>
+            <span id="meta"></span>
+          </div>
+          <a href="#explorer">Choose image ↗</a>
+        </div>
+        <div class="columns editing">
+          <article>
+            <div class="row">
+              <h2>Live comparison</h2>
+              <select id="mode" aria-label="Comparison">
+                <option>Side by side</option>
+                <option>Swipe</option>
+                <option>Variants</option>
+              </select>
+            </div>
+            <div id="compare"></div>
+            <input
+              type="range"
+              id="swipe"
+              aria-label="Reveal augmented image"
+              value="50"
+            />
+            <p id="metrics"></p>
+            <div class="row">
+              <button id="saveImage">Download preview</button
+              ><button id="use" class="primary">Plan batch →</button>
+            </div>
+            <p id="warning" role="status"></p>
+          </article>
+          <article>
+            <div class="row">
+              <h2>Adjustments</h2>
+              <button id="reset">Reset</button>
+            </div>
+            <div class="row actions">
+              <button id="savePreset">Save preset</button
+              ><button id="restore" disabled>Load preset</button>
+            </div>
+            <div id="controls"></div>
+            <div class="row actions">
+              <button id="undo">Undo</button><button id="redo">Redo</button
+              ><button id="shuffle">Randomize</button>
+            </div>
+            <p>
+              Rotation automatically crops the edges. Check that cracks remain
+              visible after zoom, blur or changes in lighting.
+            </p>
+          </article>
+        </div>
+      </section>
+      <section id="results">
+        <div class="row title">
+          <div>
+            <small>RESULTS & EXPORT</small>
+            <h1>Batch planner</h1>
+          </div>
+          <a href="#studio">Edit adjustments ↗</a>
+        </div>
+        <div class="columns">
+          <article>
+            <h2>Generation settings</h2>
+            <label
+              >Source<select id="scope">
+                <option value="balance">Balance cracked class</option>
+                <option value="selected" disabled>Selected images</option>
+                <option value="one">Current image</option>
+              </select></label
+            >
+            <div id="settings"></div>
+            <p id="recipe"></p>
+            <p>
+              Each output adds seeded rotation and brightness jitter (up to ±5°
+              and ±10 points within control limits). Review variants for label
+              quality.
+            </p>
+            <button class="primary" id="generate">Generate images</button>
+            <button id="cancel" hidden>Cancel</button>
+            <p role="status" id="status"></p>
+          </article>
+          <article>
+            <h2 id="resultTitle">Projected distribution</h2>
+            <div id="bars"></div>
+            <div class="row actions">
+              <button id="config">Config JSON</button
+              ><button id="csv">Stats CSV</button
+              ><button id="python">Python script</button>
+            </div>
+            <button class="primary" id="archive" disabled>
+              Download dataset ZIP ↓
+            </button>
+          </article>
+        </div>
+        <div id="outputs"></div>
+      </section>
+      <noscript>Please enable JavaScript to run AugmentLab.</noscript>
+    </main>
+    <footer class="wrap row">
+      <span>AugmentLab &nbsp; / &nbsp; KIE4032</span
+      ><span
+        >SDNET2018 · Maguire, Dorafshan & Thomas (2018) ·
+        <a href="https://doi.org/10.15142/T3TD19">Source</a> ·
+        <a href="https://creativecommons.org/licenses/by/4.0/"
+          >CC BY 4.0</a
+        ></span
+      >
+    </footer>
+    <dialog>
+      <form method="dialog"><button style="float: right">Close</button></form>
+      <h2>Quick guide</h2>
+      <p>
+        1. Select a class in Overview to inspect its images. The demo contains
+        250 original images from 18,138 wall patches (3,851 cracked, 14,287
+        non-cracked).
+      </p>
+      <p>
+        2. Open an image in Studio. Compare the preview with the original. Swipe
+        reveals the transformed image on the left. Variants show three jittered
+        examples.
+      </p>
+      <p>
+        3. Choose a target in Results. Generate a batch, inspect the outputs and
+        download the ZIP. Changing the recipe clears previous outputs. Reloading
+        resets this session.
+      </p>
+      <p>
+        All processing stays on your device. This teaching subset has no
+        validation or test split. For research, split by original photograph
+        before augmenting training data. Balanced counts cannot establish model
+        accuracy.
+      </p>
+    </dialog>
+  </body>
+</html>
