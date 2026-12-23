@@ -11,6 +11,8 @@ Open **index.html** in current Chrome or Edge. Keep the files together. No accou
 3. Open Results. Choose a single image, a selection, or balance the cracked class. Review the projection before generating. With a 50% target, the demo needs 144 new images to reach 197 per class. Other targets round the number of additions up to the next whole image.
 4. Generate the batch. Review examples and brightness distributions. The ZIP includes original JPEGs, transformed PNGs, JSON with actual per-image parameters, statistics, attribution and Python replay. Changes to the recipe invalidate previous generation. Export before leaving the page.
 
+**Ask for help**, at the bottom right of every page, opens a small help assistant. It matches words in a question to a fixed list of answers in index.html and links to the right page. It uses no AI model or network request, and it does not state dataset results, so that it can stay on during usability tests.
+
 ## Data and limitations
 
 The demo is a deterministic stratified sample (53 cracked and 197 non-cracked) of 18,138 wall patches. The six overview thumbnails illustrate both classes and do not reflect their proportions. Brightness uses mean 8-bit grayscale intensity. Histograms bin one mean per image. Batch histograms include repeated sources so both sides have equal counts.
