@@ -1,4 +1,6 @@
-# AugmentLab · KIE4032
+# AugmentLab: Interactive Image Exploration & Augmentation Dashboard for Concrete Walls
+
+KIE4032 Human–Computer Interaction
 
 Open **index.html** in current Chrome or Edge. Keep the files together. No account, build step, external API, Python runtime or server is needed to use the dashboard. For a hosted demo, publish the repository root as a static site. The relative asset paths also work on GitHub Pages under a repository subpath.
 
