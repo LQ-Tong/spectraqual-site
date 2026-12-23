@@ -1407,6 +1407,155 @@ footer.site-footer {
     font-weight: 500;
   }
 }
+
+/* Help assistant */
+html {
+  scroll-padding-bottom: 84px;
+}
+.footer-bottom {
+  padding-bottom: 56px;
+}
+#helpOpen,
+#helpPanel {
+  position: fixed;
+  right: 24px;
+  bottom: 24px;
+  z-index: 15;
+}
+#helpOpen {
+  min-height: 44px;
+  padding: 10px 20px;
+  border-radius: 30px;
+  background: #fff;
+  border: 1px solid var(--line);
+  box-shadow: 0 10px 40px rgba(40, 50, 90, 0.14);
+}
+#helpOpen:hover {
+  background: #f0f6ff;
+}
+#helpPanel {
+  display: flex;
+  flex-direction: column;
+  width: 360px;
+  height: min(560px, calc(100svh - 108px));
+  overflow: hidden;
+  background: rgba(255, 255, 255, 0.94);
+  border: 1px solid var(--line);
+  border-radius: 22px;
+  box-shadow: 0 14px 44px rgba(40, 50, 90, 0.16);
+  -webkit-backdrop-filter: blur(22px) saturate(160%);
+  backdrop-filter: blur(22px) saturate(160%);
+}
+#helpbot[inert] {
+  opacity: 0.6;
+}
+.help-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 14px 12px 20px;
+  border-bottom: 1px solid var(--mac-border);
+}
+.help-head span {
+  font-size: 12px;
+}
+#helpClose {
+  padding: 8px 14px;
+  border-radius: 20px;
+  font-size: 13px;
+}
+#helpLog {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 16px 20px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+}
+.help-msg {
+  max-width: 90%;
+  padding: 10px 14px;
+  border-radius: 16px;
+  background: var(--mac-soft);
+  color: var(--ink);
+  font-size: 14px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.help-msg.mine {
+  align-self: flex-end;
+  background: #e9f3ff;
+  color: #134d87;
+}
+.help-msg a {
+  display: block;
+  width: fit-content;
+  margin-top: 6px;
+  padding: 3px 0;
+  color: var(--green);
+}
+#helpTopics {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 12px 20px 0;
+  border-top: 1px solid var(--mac-border);
+}
+#helpTopics button {
+  padding: 6px 12px;
+  border-radius: 20px;
+  font-size: 13px;
+  text-align: left;
+}
+#helpForm {
+  display: flex;
+  gap: 8px;
+  padding: 12px 20px 18px;
+}
+#helpInput {
+  flex: 1;
+  min-width: 0;
+  cursor: text;
+}
+#helpForm .primary {
+  padding: 10px 18px;
+}
+/* Wide screens: the workspace moves beside the panel, so no control is covered. */
+@media (min-width: 1200px) {
+  .help-open #workspace {
+    width: auto;
+    margin: 0 408px 0 max(24px, calc((100vw - 1568px) / 2));
+  }
+}
+@media (max-width: 560px) {
+  #helpOpen {
+    right: 14px;
+    bottom: 14px;
+  }
+  #helpPanel {
+    left: 10px;
+    right: 10px;
+    bottom: 10px;
+    width: auto;
+    height: min(480px, calc(100svh - 80px));
+  }
+  #helpInput {
+    font-size: 16px;
+  }
+}
+@media (max-height: 480px) {
+  #helpTopics {
+    display: none;
+  }
+}
+@media (prefers-reduced-transparency: reduce) {
+  #helpPanel {
+    background: #fff;
+    backdrop-filter: none;
+  }
+}
 </style>
     
   </head>
@@ -1782,6 +1931,31 @@ footer.site-footer {
         >
       </div>
     </footer>
+    <aside id="helpbot" aria-label="Help assistant">
+      <button id="helpOpen" aria-expanded="false" aria-controls="helpPanel">
+        Ask for help
+      </button>
+      <div id="helpPanel" hidden>
+        <div class="help-head">
+          <div>
+            <h2>Help</h2>
+            <span>Set answers about this site, not AI</span>
+          </div>
+          <button id="helpClose">Close</button>
+        </div>
+        <div id="helpLog" role="log" aria-label="Conversation" tabindex="0"></div>
+        <div id="helpTopics" role="group" aria-label="Suggested questions"></div>
+        <form id="helpForm">
+          <input
+            id="helpInput"
+            aria-label="Your question"
+            placeholder="Ask about a page or tool"
+            maxlength="200"
+            autocomplete="off"
+          /><button class="primary">Send</button>
+        </form>
+      </div>
+    </aside>
     <dialog>
       <form method="dialog"><button style="float: right">Close</button></form>
       <h2>Quick guide</h2>
@@ -2690,7 +2864,7 @@ function clearBatch() {
 function lock(value) {
   busy = value;
   for (const el of all(
-    "header, footer, .steps, #overview, #explorer, #studio, #results select, #results input, #results a, #results button:not(#cancel)",
+    "header, footer, #helpbot, .steps, #overview, #explorer, #studio, #results select, #results input, #results a, #results button:not(#cancel)",
   ))
     el.inert = value;
   show("cancel", value);
@@ -2948,6 +3122,188 @@ examples().catch(() => {
     else schedule();
   });
   render();
+})();
+</script>
+<script>/* Help assistant: rule-based and offline. Each rule is [phrases, answer, page].
+   A phrase matches when all of its words are in the question; the longest match wins.
+   Answers say where things are and how they work. They leave out dataset results,
+   because the site is used in usability tests. */
+(() => {
+  const pages = {
+    home: "Home",
+    overview: "Overview",
+    explorer: "Explorer",
+    studio: "Studio",
+    results: "Results",
+  };
+  const rules = [
+    [["hi", "hello", "hey"], "Hello. Ask me where something is or how a tool works."],
+    [["thanks", "thank you", "ok", "great"], "You’re welcome."],
+    [["who are you", "what are you", "are you ai", "chatbot", "bot", "robot", "chatgpt"], "I’m a simple help assistant. I match words in your question to a fixed list of answers about this site. I’m not an AI model, and nothing you type leaves your browser."],
+    [["help", "what can you do", "what can i ask"], "I can point you to a page or explain a tool, for example the Explorer filters, the Studio sliders or the ZIP export. I can’t read your results or answer questions about individual images."],
+    [["start", "begin", "how use site", "how does this work", "steps", "workflow", "tutorial", "what is this site", "what is augmentlab", "new here"], "There are four steps, shown in the bar at the top of the workspace. Overview describes the dataset, Explorer lets you find images, Studio adjusts an image, and Results builds and exports a batch.", "overview"],
+    [["guide", "instructions", "manual"], "The quick guide opens from Guide in the top menu. On a phone, press Menu first."],
+    [["menu", "navigate", "navigation", "find page", "where pages", "go back", "where am i", "which page"], "Use the bar at the top of the workspace to move between Overview, Explorer, Studio and Results. The page you are on is highlighted. Your adjustments and selection are kept when you change page."],
+    [["home", "home page", "about", "about project"], "The home page introduces the project and links to each step.", "home"],
+    [["overview"], "Overview shows the class distribution, the brightness distribution and a few sample images.", "overview"],
+    [["explorer", "browse images", "all images", "see images", "where images", "find image", "gallery"], "Explorer shows every image in the dataset, with a class filter, a search box and a sort menu above the grid. Click an image to open it in Studio.", "explorer"],
+    [["studio", "edit image", "adjust image", "change image", "augment image"], "Studio shows the original beside your adjusted version. The sliders are in the Adjustments panel, which is below the preview on small screens.", "studio"],
+    [["results", "batch planner", "plan batch", "make batch", "create dataset"], "Results is where you choose what to generate, check the projected distribution, generate the images and download them.", "results"],
+    [["class distribution", "distribution", "class", "classes", "ratio", "percentage", "percent", "share", "how many cracked", "how many images", "minority", "majority", "ring chart", "pie chart"], "The Class distribution chart on Overview gives the count and share of each class. Click a class beside the chart to see its images in Explorer.", "overview"],
+    [["brightness distribution", "brightness chart", "brightness histogram", "histogram", "mean brightness", "average brightness"], "The Brightness distribution chart on Overview counts images by average brightness, from 0 (black) to 255 (white). The menu above it switches between classes, and the mean is written below.", "overview"],
+    [["filter", "only cracked", "show cracked", "filter class", "cracked images", "non cracked images"], "Use the class menu at the top left of Explorer to show one class at a time.", "explorer"],
+    [["sort", "order", "sort images", "brightest", "darkest", "find brightest image", "find darkest image", "sort brightness", "sort contrast", "highest contrast"], "The sort menu above the Explorer grid changes the order of the images. It can order them by brightness, contrast or image ID, and it works together with the class filter.", "explorer"],
+    [["search", "image id", "file name", "filename", "no matches"], "Type part of an image’s file name in the Explorer search box. If nothing matches, clear the box or choose All classes.", "explorer"],
+    [["random", "random image", "random sample"], "Random sample in Explorer opens one of the images currently listed.", "explorer"],
+    [["next page", "previous page", "more images"], "Explorer shows 18 images at a time. The Previous and Next buttons are below the grid.", "explorer"],
+    [["select images", "select", "selection", "multiple images", "several images", "clear selection", "checkbox"], "Tick Select under an image in Explorer. You can choose up to 25 across pages, then press Plan selection to use them in Results. Clear selection removes them all.", "explorer"],
+    [["slider", "adjustments", "settings", "exact value", "precise value", "set value", "arrow keys"], "Each adjustment has a slider in Studio with its current value beside it. For small steps, click a slider and use the left and right arrow keys.", "studio"],
+    [["rotate", "rotation", "angle", "degrees", "tilt"], "The Rotation slider in Studio turns the image up to 30° either way. The edges are cropped automatically, so check that the crack is still visible.", "studio"],
+    [["brightness", "brighter", "darker", "lighting", "change brightness", "brightness slider"], "The Brightness slider in Studio makes the image up to 40% lighter or darker. The mean brightness before and after is written under the preview.", "studio"],
+    [["contrast", "contrast slider", "change contrast"], "The Contrast slider in Studio increases or reduces the difference between light and dark areas by up to 40%.", "studio"],
+    [["zoom", "crop"], "The Zoom slider in Studio enlarges the centre of the image, up to 150%. A strong zoom can cut the crack out of the picture.", "studio"],
+    [["blur"], "The Gaussian blur slider in Studio softens the image. Strong blur can hide a thin crack.", "studio"],
+    [["noise", "grain"], "The Gaussian noise slider in Studio adds random grain, similar to a poor camera sensor.", "studio"],
+    [["flip", "mirror"], "The Horizontal flip and Vertical flip checkboxes are under the sliders in Studio.", "studio"],
+    [["compare", "comparison", "side by side", "swipe", "before after", "original image"], "The menu beside Live comparison in Studio has three views. Side by side shows both images, Swipe reveals one over the other, and Variants shows three examples of the random changes used in a batch.", "studio"],
+    [["variants", "variant", "jitter", "random changes"], "Every generated image gets a small random change to its rotation (up to 5°) and brightness (up to 10 points), so that copies are not identical. Choose Variants in the Studio comparison menu to see examples.", "studio"],
+    [["warning", "detail loss", "crack hidden", "hide crack", "crack disappeared"], "Studio shows a warning when the zoom, blur, noise or brightness is strong enough to hide a faint crack. Use Undo or lower the slider, then check the preview again.", "studio"],
+    [["reset", "undo", "redo", "mistake", "start over", "default settings"], "Undo and Redo are below the sliders in Studio. Reset, at the top of the Adjustments panel, returns every adjustment to neutral.", "studio"],
+    [["preset", "save settings", "load preset", "save preset"], "Save preset in Studio keeps the current adjustments, and Load saved preset brings them back. A preset lasts until you reload the page.", "studio"],
+    [["randomize", "randomise", "shuffle"], "Randomize in Studio sets every adjustment to a random value. Press Undo to go back.", "studio"],
+    [["download preview", "save image", "download image", "export image"], "Download preview, under the comparison in Studio, saves the adjusted image as a PNG.", "studio"],
+    [["source", "current image", "selected images"], "The Source menu in Results sets which images are used: the cracked class, your Explorer selection, or the image open in Studio.", "results"],
+    [["target", "balance", "balance class", "balance dataset", "balanced batch", "how many needed", "how many images need", "how many images balance", "projected distribution"], "In Results, set Source to Balance cracked class and move the Target cracked share slider. The page works out how many images are needed and shows the projected distribution before you generate.", "results"],
+    [["copies", "how many copies"], "When Source is the current image or your selection, the slider in Results sets the number of copies per image.", "results"],
+    [["generate", "generate images", "generate batch", "how long", "cancel"], "Press the Generate button in Results. Progress appears below it, and Cancel stops the batch without changing the originals. The images appear further down the page when it is done.", "results"],
+    [["download", "export", "zip", "download zip", "download dataset", "export dataset", "export batch", "download batch"], "Download dataset ZIP is in Results, under the distribution. It becomes available once a batch has been generated.", "results"],
+    [["cannot download", "cant download", "zip disabled", "download disabled", "button disabled", "button grey", "zip not working"], "The ZIP button stays disabled until a batch has been generated. Changing an adjustment, the source or the target clears the batch, so generate it again.", "results"],
+    [["what in zip", "zip contents", "json", "csv", "python", "script", "recipe", "statistics"], "The ZIP holds the originals, the generated images, the settings (JSON), the class counts (CSV), credits and a Python script that repeats the batch. The JSON, CSV and script also have their own buttons in Results.", "results"],
+    [["lost work", "reload", "refresh", "saved work", "images disappeared"], "Reloading the page clears your adjustments, preset, selection and generated images. Download anything you need first."],
+    [["upload", "own image", "own images", "my images", "import"], "Uploading isn’t supported. AugmentLab works with its built-in set of concrete wall images."],
+    [["what is augmentation", "augmentation", "why augment"], "Augmentation makes new training images by changing existing ones, for example by rotating them. It adds variety without collecting new photos."],
+    [["what is imbalance", "imbalance", "why balance", "what is class imbalance"], "A dataset is imbalanced when one class has far more images than the other. A model can then score well by favouring the larger class. Balancing the counts can help, but it doesn’t prove that a model will perform better."],
+    [["accuracy", "better model", "train model", "test split", "validation"], "This site doesn’t train or test a model, and balanced counts don’t establish accuracy. For research, split the data by original photograph before augmenting."],
+    [["dataset", "sdnet2018", "where data from", "license", "licence", "credit"], "The images are a sample of the wall photos in SDNET2018 by Maguire, Dorafshan and Thomas (2018), used under CC BY 4.0. The source is linked at the bottom of every page."],
+    [["private", "privacy", "server", "offline", "internet"], "All processing happens in your browser. No images, settings or questions are sent anywhere."],
+    [["contact", "email", "developer", "supervisor", "who made"], "The developers and supervisor are listed at the bottom of every page."],
+  ];
+  const suggestions = {
+    home: ["How do I start?", "What is augmentation?", "Where are the images?"],
+    overview: ["What does the histogram show?", "Where can I browse images?", "What is class imbalance?"],
+    explorer: ["How do I filter images?", "How do I sort images?", "How do I select several images?"],
+    studio: ["How do I set an exact value?", "How do I undo a change?", "What are variants?"],
+    results: ["How do I balance the dataset?", "Why is the ZIP button disabled?", "What is in the ZIP?"],
+  };
+  const words = (text) =>
+    text
+      .toLowerCase()
+      .replace(/['’]/g, "")
+      .split(/[^a-z0-9]+/)
+      .filter(Boolean)
+      .map((w) =>
+        w.length > 4 ? w.replace(/([^s])s$/, "$1").replace(/(ing|ed|e)$/, "") : w,
+      );
+  // True when the words are equal or, for longer words, one typing slip apart.
+  function same(a, b) {
+    if (a === b) return true;
+    if (Math.min(a.length, b.length) < 6 || Math.abs(a.length - b.length) > 1)
+      return false;
+    let i = 0;
+    while (a[i] === b[i]) i++;
+    if (!i) return false;
+    const x = a.slice(i),
+      y = b.slice(i);
+    return (
+      x.slice(1) === y.slice(1) ||
+      x.slice(1) === y ||
+      x === y.slice(1) ||
+      (x[0] === y[1] && x[1] === y[0] && x.slice(2) === y.slice(2))
+    );
+  }
+  const index = rules.map(([phrases, answer, page]) => ({
+    phrases: phrases.map(words),
+    answer,
+    page,
+  }));
+  function find(question) {
+    const asked = words(question);
+    let best,
+      top = 0;
+    for (const rule of index)
+      for (const phrase of rule.phrases)
+        if (
+          phrase.length > top &&
+          phrase.every((w) => asked.some((q) => same(q, w)))
+        ) {
+          best = rule;
+          top = phrase.length;
+        }
+    return best;
+  }
+  function say(text, mine, page) {
+    const item = document.createElement("div");
+    item.className = mine ? "help-msg mine" : "help-msg";
+    item.textContent = text;
+    if (page && page !== view) {
+      const link = document.createElement("a");
+      link.href = "#" + page;
+      link.textContent = "Go to " + pages[page] + " →";
+      link.onclick = () => {
+        if (matchMedia("(max-width: 560px)").matches) toggle(false);
+      };
+      item.append(link);
+    }
+    $("helpLog").append(item);
+    $("helpLog").scrollTop = $("helpLog").scrollHeight;
+  }
+  function ask(question) {
+    say(question, true);
+    const rule = find(question);
+    if (rule) say(rule.answer, false, rule.page);
+    else
+      say(
+        "I don’t have an answer for that. Try naming a page or a tool, such as Explorer, rotation or ZIP, or pick a question below.",
+      );
+  }
+  function suggest() {
+    $("helpTopics").replaceChildren(
+      ...suggestions[view].map((question) => {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.textContent = question;
+        button.onclick = () => ask(question);
+        return button;
+      }),
+    );
+    $("helpLog").scrollTop = $("helpLog").scrollHeight;
+  }
+  function toggle(open) {
+    show("helpPanel", open);
+    show("helpOpen", !open);
+    $("helpOpen").setAttribute("aria-expanded", String(open));
+    document.body.classList.toggle("help-open", open);
+    // Focusing the input on a touch screen would raise the keyboard over the answers.
+    const touch = matchMedia("(pointer: coarse)").matches;
+    $(open ? (touch ? "helpClose" : "helpInput") : "helpOpen").focus({
+      preventScroll: true,
+    });
+  }
+  $("helpOpen").onclick = () => toggle(true);
+  $("helpClose").onclick = () => toggle(false);
+  $("helpPanel").addEventListener("keydown", (e) => {
+    if (e.key === "Escape") toggle(false);
+  });
+  $("helpForm").onsubmit = (e) => {
+    e.preventDefault();
+    const question = $("helpInput").value.trim();
+    if (!question) return;
+    $("helpInput").value = "";
+    ask(question);
+  };
+  window.addEventListener("hashchange", suggest);
+  suggest();
+  say("Hello. I can show you where things are and explain how each tool works.");
 })();
 </script></body>
 </html>
